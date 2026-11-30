@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
+#--------------------------------------------------------------------------------
 # 정해진 데이터 구조로 리턴받아야 정리가 됨.
 # Field를 사용해 각 필드에 대한 설명과 제약 조건을 지정
 # ge: 크거나같음 greater than or equal to, 
@@ -24,9 +25,10 @@ class Activity(BaseModel):
     )
     safety_note: str = Field(description="안전과 개인정보 보호 안내")
 
+#--------------------------------------------------------------------------------
 # Activity 모델을 포함하는 LessonPlan 모델 정의
 # Activity 상위개념
-# BaseModel : Pydantic LLM이 반환한 데이터가 저으이한 구조와 맞는지 검증
+# BaseModel : Pydantic LLM이 반환한 데이터가 정의한 구조와 맞는지 검증
 class LessonPlan(BaseModel):
     grade: str = Field(description="학습 대상 학년")
     topic: str = Field(description="수업 주제")
@@ -38,6 +40,7 @@ class LessonPlan(BaseModel):
     )
     exit_ticket: str = Field(description="학습 확인을 위한 마무리 질문")
 
+#--------------------------------------------------------------------------------
 
 # 소스 파일의 위치를 기준으로 과정 기본 디렉터리의 .env를 불러옵니다.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -64,6 +67,8 @@ def is_flagged(text: str) -> bool:
         raise RuntimeError("입력 안전 검사를 완료하지 못했습니다.") from error
 
     return moderation.results[0].flagged   # 내부 정책을 위반하는지 판단
+
+#--------------------------------------------------------------------------------
 
 # 입력값 확인
 def read_safe_request(prompt: str) -> str:
@@ -118,6 +123,7 @@ DEVELOPER_GUIDE = f"""
 
 CACHE_KEY = "lab03-lesson-planner-v1"
 
+#--------------------------------------------------------------------------------
 
 def build_cached_input(user_request: str) -> list[dict[str, object]]:
     """고정 개발자 접두사 뒤에 가변 사용자 요청을 배치합니다."""
@@ -130,7 +136,8 @@ def build_cached_input(user_request: str) -> list[dict[str, object]]:
                     "type": "input_text",
                     "text": DEVELOPER_GUIDE,
                     # 이 블록 끝까지를 재사용할 명시적 캐시 접두사로 지정합니다.
-                    "prompt_cache_breakpoint": {"mode": "explicit"},
+                    # "prompt_cache_breakpoint": {"mode": "explicit"},
+                    
                 }
             ],
         },
@@ -146,7 +153,7 @@ def build_cached_input(user_request: str) -> list[dict[str, object]]:
         },
     ]
 
-
+#-----------------------------------------------------------------------------------
 
 #  client.responses.create() : 자연어로 응답, 후처리 필요
 #  client.responses.parse() : 구조화된 LessonPlan 객체를 생성
@@ -159,7 +166,7 @@ def create_lesson_plan(user_request: str):
             text_format=LessonPlan,  # parse일때 사용가능 - 자연어로 만들지말고,구조에 맞게 지침
             max_output_tokens=1200,
             prompt_cache_key=CACHE_KEY, 
-            prompt_cache_options={"mode": "explicit"}, #캐시를 명시적으로 사용하도록 지정
+            # prompt_cache_options={"mode": "explicit"}, #캐시를 명시적으로 사용하도록 지정
         )
     except openai.APIError as error:
         raise RuntimeError("구조화 수업안 생성에 실패했습니다.") from error
@@ -170,7 +177,7 @@ def create_lesson_plan(user_request: str):
 
     return response, plan
 
-
+#-----------------------------------------------------------------------------------
 def print_lesson_plan(label: str, plan: LessonPlan) -> None:
     """검증된 LessonPlan 객체를 사람이 읽기 쉬운 형식으로 표시합니다."""
     print(f"\n[{label}]")
@@ -190,7 +197,7 @@ def print_lesson_plan(label: str, plan: LessonPlan) -> None:
 
     print(f"\n마무리 질문: {plan.exit_ticket}")
 
-
+#-----------------------------------------------------------------------------------
 # 캐시 사용량 확인
 def get_cache_metrics(response) -> tuple[int, int]:
     """응답에서 캐시 읽기와 쓰기 토큰을 안전하게 가져옵니다."""
@@ -202,7 +209,7 @@ def get_cache_metrics(response) -> tuple[int, int]:
     cache_write_tokens = getattr(input_details, "cache_write_tokens", 0) or 0
     return cached_tokens, cache_write_tokens
 
-
+#-----------------------------------------------------------------------------------
 # 첫번째 요청
 try:
     first_response, first_plan = create_lesson_plan(first_request)
