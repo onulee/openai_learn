@@ -23,7 +23,7 @@ client = OpenAI(api_key=api_key)
 MODEL = "gpt-5.6"
 ALLOWED_EFFORTS = {"low", "medium", "high"}
 ALLOWED_DETAILS = {"auto", "low", "high", "original"}
-MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_BYTES = 10 * 1024 * 1024    # 10MB
 
 SYSTEM_INSTRUCTIONS = (
     "당신은 중고등학교 과학 관찰 활동을 돕는 조교입니다. "
@@ -42,6 +42,8 @@ ANALYSIS_PROMPT = """
 흐리거나 가려져 확인할 수 없는 내용은 '확인 어려움'이라고 표시해 주세요.
 """.strip()
 
+#-----------------------------------------------------------------------------------
+
 def validate_options(effort: str, detail: str) -> tuple[str, str]:
     normalized_effort = effort.strip().lower()
     normalized_detail = detail.strip().lower()
@@ -56,12 +58,12 @@ def validate_options(effort: str, detail: str) -> tuple[str, str]:
 
 # 추론 토큰 수를 가져오는 함
 def extract_reasoning_tokens(response: object) -> int:
-    # 사용량이나 세부 정보가 없을 때도 0을 반환하도록 안전하게 접근합니다.
+    # 사용량이나 세부 정보가 없을 때도 0을 반환하도록 안전하게 접근
     usage = getattr(response, "usage", None)
     output_details = getattr(usage, "output_tokens_details", None)
     return getattr(output_details, "reasoning_tokens", 0) or 0
 
-
+# open ai 모델전달
 def analyze_image(
     image_source: str,
     effort: str,
@@ -110,11 +112,9 @@ def analyze_image(
     reasoning_tokens = extract_reasoning_tokens(response)
     return result_text, elapsed, reasoning_tokens
 
+#----------------------------------------------------------------------------------
 
-
-
-
-
+# 입력된 URL 체크
 def validate_web_url(image_url: str) -> str:
     cleaned_url = image_url.strip()
     if not cleaned_url:
@@ -129,30 +129,25 @@ def validate_web_url(image_url: str) -> str:
     if parsed.username or parsed.password:
         raise ValueError("사용자 이름이나 비밀번호가 포함된 URL은 사용할 수 없습니다.")
 
-
     return cleaned_url
 
-
-
-
-
-
+#----------------------------------------------------------------------------------
+# 로컬 이미지 경로 확인
 def resolve_local_path(raw_path: str) -> Path:
     cleaned_path = raw_path.strip().strip('"')
     if not cleaned_path:
         raise ValueError("로컬 이미지 경로를 입력해 주세요.")
 
-
-    candidate = Path(cleaned_path).expanduser()
+    candidate = Path(cleaned_path).expanduser() # 실제경로로 변환
     if not candidate.is_absolute():
         candidate = LAB_DIR / candidate
 
 
-    return candidate.resolve()
+    return candidate.resolve() # 절대경로로 리턴
 
 
-
-
+#------------------------------------------------------------------------------------
+# 이미지 파일 형식 체크
 def detect_image_mime(image_bytes: bytes) -> str:
     # 파일 확장자가 아니라 이미지의 대표적인 바이트 서명을 확인합니다.
     if image_bytes.startswith(b"\xff\xd8\xff"):
@@ -170,8 +165,8 @@ def detect_image_mime(image_bytes: bytes) -> str:
     raise ValueError("실제 형식이 JPEG, PNG 또는 WEBP인 이미지를 사용해 주세요.")
 
 
-
-
+#------------------------------------------------------------------------------------
+# Base64 파일 변환 / open ai 전달할 data URL로 변환
 def to_data_url(image_path: Path) -> str:
     if not image_path.is_file():
         raise FileNotFoundError(f"이미지를 찾을 수 없습니다: {image_path}")
@@ -191,12 +186,7 @@ def to_data_url(image_path: Path) -> str:
 
     return f"data:{mime_type};base64,{encoded}"
 
-
-
-
-
-
-
+#------------------------------------------------------------------------------------
 
 def main() -> None:
     try:
@@ -206,10 +196,8 @@ def main() -> None:
             "세부 수준(auto/low/high/original, 기본 high): "
         ).strip().lower()
 
-
         effort = effort or "medium"
         detail = detail or "high"
-
 
         if mode == "url":
             image_source = validate_web_url(input("이미지 URL: "))
@@ -219,7 +207,6 @@ def main() -> None:
         else:
             raise ValueError("입력 방식은 url 또는 file 중에서 선택해 주세요.")
 
-
         result, elapsed, reasoning_tokens = analyze_image(
             image_source=image_source,
             effort=effort,
@@ -227,7 +214,7 @@ def main() -> None:
         )
 
 
-        print(f"\n분석 결과:\n{result}")
+        print(f"\n분석 결과:\n{result}")  # 분석결과 출력
         print(f"\n입력 방식: {mode}")
         print(f"추론 수준: {effort}")
         print(f"이미지 세부 수준: {detail}")
