@@ -1,5 +1,4 @@
 # 이미지 생성
-
 import base64
 import binascii
 import os
@@ -12,6 +11,7 @@ from openai import OpenAI, OpenAIError
 from PIL import Image, UnidentifiedImageError
 
 
+# 파일 불러오기
 LAB_DIR = Path(__file__).resolve().parent
 BASE_DIR = LAB_DIR.parent
 OUTPUT_DIR = LAB_DIR / "outputs"
@@ -21,8 +21,10 @@ api_key = os.getenv("OPENAI_API_KEY")
 if not api_key:
     raise RuntimeError("기본 디렉터리의 .env에서 OPENAI_API_KEY를 찾을 수 없습니다.")
 
+# client 생성
 client = OpenAI(api_key=api_key)
 
+# 모델지정
 MODEL = "gpt-image-2"
 IMAGE_SIZE = "1536x1024"
 EXPECTED_SIZE = (1536, 1024)
@@ -39,7 +41,8 @@ POSTER_PROMPT = """
 글자, 숫자, 학교 로고, 워터마크, 사람 얼굴은 넣지 않는다.
 """.strip()
 
-
+#-------------------------------------------------------------------
+# 이미지 생성 전달
 def decode_png(
     image_base64: str | None,
     expected_size: tuple[int, int],
@@ -68,7 +71,8 @@ def decode_png(
 
     return image_bytes
 
-
+#-------------------------------------------------------------------
+# 이미지 생성,체크
 def generate_poster() -> Path:
     started_at = time.perf_counter()
     result = client.images.generate(
@@ -94,7 +98,7 @@ def generate_poster() -> Path:
     print(f"소요 시간: {elapsed:.2f}초")
     return BASE_IMAGE_PATH
 
-
+#-------------------------------------------------------------------
 def main() -> None:
     try:
         generate_poster()
